@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="taskCard(task, threeDaysLater)"
+     th:classappend="${task.completed} ? 'task-card completed' : 'task-card'">
+
+    <div class="task-header">
+        <span class="task-title" th:text="${task.title}"></span>
+        <div class="task-badges">
+            <!-- Type badge -->
+            <span class="badge" th:text="${task.type}"></span>
+
+            <!-- Due Today badge -->
+            <span th:if="${task.dueDate != null
+                          and !task.completed
+                          and task.dueDate.isEqual(#temporals.createToday())}"
+                  class="badge badge-today">📅 DUE TODAY</span>
+
+            <!-- Due Soon badge (within 3 days, not today, not overdue) -->
+            <span th:if="${task.dueDate != null
+                          and !task.completed
+                          and task.dueDate.isAfter(#temporals.createToday())
+                          and (task.dueDate.isBefore(threeDaysLater)
+                               or task.dueDate.isEqual(threeDaysLater))}"
+                  class="badge badge-soon">⚠️ DUE SOON</span>
+
+            <!-- Overdue badge (past due date, not completed) -->
+            <span th:if="${task.dueDate != null
+                          and !task.completed
+                          and task.dueDate.isBefore(#temporals.createToday())}"
+                  class="badge badge-overdue">🚨 OVERDUE</span>
+        </div>
+    </div>
+
+    <p class="task-desc" th:text="${task.description}"></p>
+    <p class="task-due" th:if="${task.dueDate != null}">
+        Due: <span th:text="${#temporals.format(task.dueDate, 'dd MMM yyyy')}"></span>
+    </p>
+
+    <div class="task-actions">
+        <!-- Toggle Complete -->
+        <form th:action="@{/tasks/toggle/{id}(id=${task.id})}" method="post" style="display:inline">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="btn btn-sm"
+                    th:text="${task.completed} ? 'Mark Pending' : 'Mark Done'"></button>
+        </form>
+        <!-- Edit (only for pending tasks) -->
+        <a th:if="${!task.completed}" th:href="@{/tasks/edit/{id}(id=${task.id})}" class="btn btn-sm btn-edit">Edit</a>
+        <!-- Delete -->
+        <form th:action="@{/tasks/delete/{id}(id=${task.id})}" method="post" style="display:inline"
+              onsubmit="return confirm('Delete this task?')">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>
